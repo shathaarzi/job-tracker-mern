@@ -6,16 +6,24 @@ export function notFoundHandler(req, res) {
 
 export function errorHandler(err, _req, res, _next) {
   if (err instanceof mongoose.Error.ValidationError) {
-    const details = Object.values(err.errors).map((e) => e.message);
-    return res.status(400).json({ success: false, error: details[0], details });
+    const details = Object.values(err.errors || {}).map((e) => e.message);
+    return res.status(400).json({
+      success: false,
+      error: details[0] || 'Validation failed',
+      details,
+    });
   }
 
   if (err instanceof mongoose.Error.CastError) {
-    return res.status(400).json({ success: false, error: 'Invalid ID format' });
+    return res.status(400).json({
+      success: false,
+      error: `Invalid ${err.path || 'ID'} format`,
+    });
   }
 
   if (err.code === 11000) {
-    const field = Object.keys(err.keyPattern || {})[0] || 'field';
+    const keyObj = err.keyValue || err.keyPattern || {};
+    const field = Object.keys(keyObj)[0] || 'field';
     return res.status(409).json({ success: false, error: `${field} is already registered` });
   }
 
